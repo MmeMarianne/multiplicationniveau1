@@ -3,261 +3,656 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jeu de Tables de Multiplication (7 Minutes)</title>
+    <title>Défi Multiplication - 7 Minutes</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Google Fonts Inter & Fredoka pour un aspect ludique et lisible -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
         body {
-            font-family: 'Arial', sans-serif;
-            background-color: #f0f8ff; /* Bleu très clair */
-            color: #333;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            user-select: none; /* Évite la sélection de texte accidentelle lors des clics rapides */
         }
-
-        .container {
-            background-color: #fff;
-            padding: 30px 40px;
-            border-radius: 12px;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-            width: 100%;
-            max-width: 550px;
-            text-align: center;
-            border-top: 5px solid #ff6347; /* Tomate */
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
         }
-
-        h1 {
-            color: #ff6347;
-            margin-bottom: 25px;
-            font-size: 1.8em;
+        /* Animations personnalisées */
+        @keyframes pop {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
         }
-
-        label {
-            display: block;
-            margin-bottom: 10px;
-            font-weight: bold;
-            color: #555;
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
         }
-
-        input[type="text"], input[type="number"] {
-            width: calc(100% - 22px);
-            padding: 12px;
-            margin-bottom: 20px;
-            border: 2px solid #ddd;
-            border-radius: 6px;
-            box-sizing: border-box;
-            font-size: 1.1em;
+        .animate-pop {
+            animation: pop 0.25s ease-out forwards;
         }
-
-        button {
-            background-color: #28a745; /* Vert */
-            color: white;
-            padding: 12px 25px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 1.1em;
-            transition: background-color 0.3s, transform 0.1s;
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
         }
-
-        button:hover {
-            background-color: #218838;
-            transform: translateY(-1px);
+        /* Style des touches du pavé numérique */
+        .numpad-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #cbd5e1;
         }
-
-        .hidden {
-            display: none;
+        .numpad-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #cbd5e1;
         }
-
-        #timer {
-            font-size: 1.4em;
-            font-weight: 900;
-            color: #007bff; /* Bleu vif */
-            margin: 20px 0;
-            padding: 5px;
-            border: 2px dashed #007bff;
-            border-radius: 5px;
-            display: inline-block;
+        .numpad-btn-primary {
+            box-shadow: 0 4px 0 #15803d;
         }
-
-        #current-question {
-            font-size: 2.2em;
-            font-weight: bold;
-            margin: 30px 0;
-            color: #333;
+        .numpad-btn-primary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #15803d;
         }
-
-        #feedback {
-            min-height: 25px;
-            margin-top: 15px;
-            font-size: 1.1em;
-            font-weight: bold;
-            visibility: hidden; 
+        .numpad-btn-danger {
+            box-shadow: 0 4px 0 #b91c1c;
         }
-        
-        #result-section {
-            padding: 20px;
-            border: 2px solid #ff6347;
-            border-radius: 8px;
-            background-color: #fffaf0; /* Crème clair */
-        }
-
-        #result-section h2 {
-            color: #28a745;
-        }
-        
-        #result-section p {
-            font-size: 1.4em;
-            margin: 10px 0;
-            font-weight: bold;
-        }
-        
-        #final-score {
-            font-size: 2em; 
-            color: #007bff;
-            margin: 15px 0;
-            display: block;
+        .numpad-btn-danger:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b91c1c;
         }
     </style>
 </head>
-<body>
-    <div class="container">
-        <h1>Entraînement aux Multiplications ✖️</h1>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
 
-        <div id="setup-section">
-            <label for="studentName">Nom de l'élève :</label>
-            <input type="text" id="studentName" placeholder="Écris ton nom ici" required>
-            <button onclick="startGame()">Commencer l'entraînement (7 Minutes)</button>
-        </div>
-
-        <div id="game-section" class="hidden">
-            <p>Bonjour, <span id="display-name" style="font-weight: bold; color: #ff6347;"></span>! Tu as **7 minutes** pour faire le maximum.</p>
-            <div id="timer">Temps restant : **07:00**</div>
-
-            <div id="question-area">
-                <p id="current-question">Question : ?</p>
-                <input type="number" id="answer-input" placeholder="Ta réponse" required>
-                <button onclick="checkAnswer()">Valider la réponse</button>
-                <p id="feedback"></p>
+    <!-- Conteneur principal de l'application -->
+    <main class="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+        
+        <!-- ==================== ÉCRAN 1 : ACCUEIL ==================== -->
+        <section id="screen-start" class="p-6 sm:p-10 text-center">
+            <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6 text-4xl shadow-inner">
+                <i class="fa-solid fa-calculator"></i>
             </div>
-        </div>
-
-        <div id="result-section" class="hidden">
-            <h2>Résultats 🏆</h2>
-            <p>Bravo, <span id="final-name" style="font-weight: bold; color: #ff6347;"></span>!</p>
-            <p>Note Finale :</p>
-            <span id="final-score"></span>
-            <p style="font-size: 1em; font-weight: normal; margin-top: 20px;">
-                Total des questions faites : <span id="total-done"></span>
+            
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-800 mb-3">
+                Défi Multiplication
+            </h1>
+            <p class="text-slate-600 text-base sm:text-lg mb-8 max-w-md mx-auto">
+                Résous le plus grand nombre de multiplications possible en <strong>7 minutes</strong> !
             </p>
-            <button onclick="window.location.reload()">Recommencer</button>
+
+            <!-- Affichage des tables incluses -->
+            <div class="bg-slate-50 rounded-2xl p-5 mb-8 border border-slate-200/60">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+                    Tables évaluées dans ce défi
+                </p>
+                <div class="flex flex-wrap justify-center gap-2 sm:gap-3">
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 0</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 1</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 2</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 3</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 4</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 5</span>
+                    <span class="px-3.5 py-1.5 bg-white border border-blue-200 text-blue-700 font-display font-bold rounded-xl shadow-sm">× 10</span>
+                </div>
+            </div>
+
+            <!-- Champ optionnel pour le prénom de l'élève -->
+            <div class="max-w-xs mx-auto mb-6 text-left">
+                <label for="student-name" class="block text-sm font-medium text-slate-700 mb-1">
+                    Prénom de l'élève <span class="text-slate-400 font-normal">(optionnel)</span>
+                </label>
+                <input type="text" id="student-name" placeholder="Ex: Léo" 
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-slate-800 font-medium">
+            </div>
+
+            <button id="btn-start" class="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-xl rounded-2xl shadow-lg shadow-blue-600/30 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-3 mx-auto cursor-pointer">
+                <i class="fa-solid fa-play"></i>
+                Commencer le chronomètre
+            </button>
+        </section>
+
+
+        <!-- ==================== ÉCRAN 2 : QUIZ EN COURS ==================== -->
+        <section id="screen-quiz" class="hidden flex flex-col">
+            <!-- Barre supérieure : Chronomètre et Score en direct -->
+            <div class="bg-slate-900 text-white p-4 sm:px-8 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="timer-badge" class="flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 transition-colors">
+                        <i class="fa-regular fa-clock text-blue-400" id="timer-icon"></i>
+                        <span id="timer-display" class="font-display font-bold text-xl sm:text-2xl tracking-wider">07:00</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 text-sm sm:text-base">
+                    <div class="text-right">
+                        <span class="text-slate-400 block text-xs uppercase font-bold">Réussites</span>
+                        <span id="live-correct" class="font-display font-bold text-emerald-400 text-lg sm:text-xl">0</span>
+                        <span class="text-slate-500 font-bold">/</span>
+                        <span id="live-total" class="font-display font-bold text-slate-300 text-lg sm:text-xl">0</span>
+                    </div>
+                    <button id="btn-quit" title="Terminer maintenant" class="p-2.5 bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-flag-checkered"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barre de progression visuelle du temps -->
+            <div class="w-full bg-slate-200 h-2">
+                <div id="time-progress-bar" class="bg-blue-600 h-2 transition-all duration-1000 linear" style="width: 100%"></div>
+            </div>
+
+            <!-- Zone de la question -->
+            <div class="p-6 sm:p-8 flex-1 flex flex-col items-center justify-center">
+                
+                <!-- Indicateur de feedback rapide (Correct / Incorrect) -->
+                <div id="feedback-banner" class="h-8 mb-2 flex items-center justify-center">
+                    <span id="feedback-text" class="text-sm font-bold px-3 py-1 rounded-full opacity-0 transition-opacity duration-200"></span>
+                </div>
+
+                <!-- Équation mathématique -->
+                <div id="question-box" class="bg-blue-50/70 border-2 border-blue-100 rounded-3xl px-6 py-8 sm:py-10 w-full max-w-md text-center mb-6 relative">
+                    <div class="font-display text-5xl sm:text-6xl font-bold text-slate-800 tracking-tight flex items-center justify-center gap-4">
+                        <span id="factor-a">5</span>
+                        <span class="text-blue-500">×</span>
+                        <span id="factor-b">4</span>
+                        <span class="text-slate-400">=</span>
+                        <div id="answer-display" class="min-w-[90px] sm:min-w-[110px] h-16 sm:h-20 bg-white border-2 border-blue-400 rounded-2xl flex items-center justify-center text-blue-600 shadow-inner px-3">
+                            <span id="answer-text">?</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pavé numérique tactile (adapté mobile, tablette et souris) -->
+                <div class="w-full max-w-sm grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <button type="button" data-num="1" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">1</button>
+                    <button type="button" data-num="2" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">2</button>
+                    <button type="button" data-num="3" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">3</button>
+                    
+                    <button type="button" data-num="4" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">4</button>
+                    <button type="button" data-num="5" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">5</button>
+                    <button type="button" data-num="6" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">6</button>
+                    
+                    <button type="button" data-num="7" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">7</button>
+                    <button type="button" data-num="8" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">8</button>
+                    <button type="button" data-num="9" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">9</button>
+                    
+                    <button type="button" id="btn-clear" class="numpad-btn-danger bg-red-500 hover:bg-red-600 text-white font-display font-bold text-xl py-3.5 sm:py-4 rounded-2xl flex items-center justify-center cursor-pointer" title="Effacer">
+                        <i class="fa-solid fa-delete-left"></i>
+                    </button>
+                    <button type="button" data-num="0" class="numpad-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-2xl py-3.5 sm:py-4 rounded-2xl cursor-pointer">0</button>
+                    <button type="button" id="btn-submit" class="numpad-btn-primary bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-xl py-3.5 sm:py-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer" title="Valider (Entrée)">
+                        <span>OK</span>
+                        <i class="fa-solid fa-check"></i>
+                    </button>
+                </div>
+                
+                <p class="text-xs text-slate-400 mt-4 hidden sm:block">
+                    Astuce : Tu peux aussi utiliser les chiffres et la touche <strong>Entrée</strong> de ton clavier.
+                </p>
+            </div>
+        </section>
+
+
+        <!-- ==================== ÉCRAN 3 : RÉSULTATS FINAUX ==================== -->
+        <section id="screen-results" class="hidden p-6 sm:p-10 text-center">
+            <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+
+            <h2 class="font-display text-3xl font-bold text-slate-800 mb-1">
+                Temps écoulé !
+            </h2>
+            <p id="result-student-greeting" class="text-slate-600 mb-8 text-lg">
+                Voici ton bilan pour ce défi de 7 minutes :
+            </p>
+
+            <!-- Cartes principales de résultats (Demandées par l'utilisateur) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <!-- Total des réponses données -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Réponses totales
+                    </span>
+                    <span id="final-total" class="font-display text-5xl font-bold text-slate-800 my-1">
+                        0
+                    </span>
+                    <span class="text-xs text-slate-400">questions répondues</span>
+                </div>
+
+                <!-- Nombre de réponses réussies -->
+                <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-6 flex flex-col items-center justify-center">
+                    <span class="text-sm font-bold uppercase tracking-wider text-emerald-700 mb-1">
+                        Réponses réussies
+                    </span>
+                    <span id="final-correct" class="font-display text-5xl font-bold text-emerald-600 my-1">
+                        0
+                    </span>
+                    <span id="final-accuracy" class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                        0% de réussite
+                    </span>
+                </div>
+            </div>
+
+            <!-- Section récapitulative des erreurs pour apprendre (si applicable) -->
+            <div id="mistakes-container" class="hidden text-left bg-red-50/60 border border-red-100 rounded-2xl p-4 mb-8 max-h-48 overflow-y-auto">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-700 mb-2 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    À réviser (<span id="mistakes-count">0</span> erreur(s)) :
+                </h3>
+                <ul id="mistakes-list" class="space-y-1.5 text-sm text-slate-700">
+                    <!-- Les erreurs seront injectées ici -->
+                </ul>
+            </div>
+
+            <!-- Bouton pour recommencer -->
+            <button id="btn-restart" class="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-lg rounded-2xl shadow-lg shadow-blue-600/30 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 mx-auto cursor-pointer">
+                <i class="fa-solid fa-rotate-right"></i>
+                Faire un nouveau quiz
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Modale de confirmation personnalisée (remplace confirm() interdit) -->
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center animate-pop">
+            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-question"></i>
+            </div>
+            <h3 class="font-display text-xl font-bold text-slate-800 mb-2">Arrêter le quiz ?</h3>
+            <p class="text-slate-600 text-sm mb-6">
+                Il reste encore du temps au chronomètre. Veux-tu vraiment terminer et voir tes résultats maintenant ?
+            </p>
+            <div class="flex gap-3">
+                <button id="modal-cancel" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition cursor-pointer">
+                    Continuer
+                </button>
+                <button id="modal-accept" class="flex-1 py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition cursor-pointer">
+                    Terminer
+                </button>
+            </div>
         </div>
     </div>
 
     <script>
-        let studentName = '';
-        let questionsDone = 0;
-        let questionsCorrect = 0;
-        let timerSeconds = 420; 
-        let timerInterval;
-        let currentQuestion = { factor1: 0, factor2: 0 };
+        /**
+         * Configuration et État de l'application
+         */
+        const CONFIG = {
+            DURATION_SECONDS: 7 * 60, // 7 minutes = 420 secondes
+            ALLOWED_TABLES: [0, 1, 2, 3, 4, 5, 10], // Tables demandées
+            OTHER_FACTORS: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] // Multiplicateurs standards de 0 à 10
+        };
 
-        // MISES À JOUR : Tables demandées (1, 2, 3, 4, 5, 6, 9, 10)
-        const validFactors1 = [1, 2, 3, 4, 5, 6, 9, 10];
-        const validFactors2 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        let state = {
+            isRunning: false,
+            timeLeft: CONFIG.DURATION_SECONDS,
+            timerInterval: null,
+            currentA: 0,
+            currentB: 0,
+            lastQuestionKey: '',
+            currentInput: '',
+            totalAnswered: 0,
+            totalCorrect: 0,
+            mistakes: [],
+            studentName: ''
+        };
 
-        function formatTime(totalSeconds) {
-            const minutes = Math.floor(totalSeconds / 60);
-            const seconds = totalSeconds % 60;
-            const paddedSeconds = seconds < 10 ? '0' + seconds : seconds;
-            return `${minutes}:${paddedSeconds}`;
+        // Références aux éléments du DOM
+        const screens = {
+            start: document.getElementById('screen-start'),
+            quiz: document.getElementById('screen-quiz'),
+            results: document.getElementById('screen-results')
+        };
+
+        const els = {
+            studentNameInput: document.getElementById('student-name'),
+            btnStart: document.getElementById('btn-start'),
+            btnQuit: document.getElementById('btn-quit'),
+            btnRestart: document.getElementById('btn-restart'),
+            
+            timerDisplay: document.getElementById('timer-display'),
+            timerBadge: document.getElementById('timer-badge'),
+            timerIcon: document.getElementById('timer-icon'),
+            timeProgressBar: document.getElementById('time-progress-bar'),
+            
+            liveCorrect: document.getElementById('live-correct'),
+            liveTotal: document.getElementById('live-total'),
+            
+            questionBox: document.getElementById('question-box'),
+            factorA: document.getElementById('factor-a'),
+            factorB: document.getElementById('factor-b'),
+            answerText: document.getElementById('answer-text'),
+            answerDisplay: document.getElementById('answer-display'),
+            
+            feedbackText: document.getElementById('feedback-text'),
+            
+            btnClear: document.getElementById('btn-clear'),
+            btnSubmit: document.getElementById('btn-submit'),
+            numpadButtons: document.querySelectorAll('[data-num]'),
+            
+            resultGreeting: document.getElementById('result-student-greeting'),
+            finalTotal: document.getElementById('final-total'),
+            finalCorrect: document.getElementById('final-correct'),
+            finalAccuracy: document.getElementById('final-accuracy'),
+            mistakesContainer: document.getElementById('mistakes-container'),
+            mistakesCount: document.getElementById('mistakes-count'),
+            mistakesList: document.getElementById('mistakes-list'),
+
+            modalConfirm: document.getElementById('modal-confirm'),
+            modalCancel: document.getElementById('modal-cancel'),
+            modalAccept: document.getElementById('modal-accept')
+        };
+
+        /**
+         * Gestion de la navigation entre les écrans
+         */
+        function showScreen(screenName) {
+            Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+            screens[screenName].classList.remove('hidden');
         }
 
-        function startGame() {
-            studentName = document.getElementById('studentName').value.trim();
-            if (studentName === '') {
-                alert("S'il te plaît, entre ton nom pour commencer l'entraînement.");
-                document.getElementById('studentName').focus();
-                return; 
+        /**
+         * Formatage du temps en MM:SS
+         */
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        /**
+         * Génération d'une nouvelle multiplication aléatoire
+         * Garantit qu'au moins un des deux facteurs appartient aux tables demandées (0, 1, 2, 3, 4, 5, 10)
+         * et évite de poser exactement la même question deux fois de suite.
+         */
+        function generateQuestion() {
+            let a, b, key;
+            do {
+                const tableFactor = CONFIG.ALLOWED_TABLES[Math.floor(Math.random() * CONFIG.ALLOWED_TABLES.length)];
+                const otherFactor = CONFIG.OTHER_FACTORS[Math.floor(Math.random() * CONFIG.OTHER_FACTORS.length)];
+                
+                // Alterne l'ordre (ex: 3 × 7 ou 7 × 3) pour habituer l'élève à la commutativité
+                if (Math.random() < 0.5) {
+                    a = tableFactor;
+                    b = otherFactor;
+                } else {
+                    a = otherFactor;
+                    b = tableFactor;
+                }
+                key = `${a}x${b}`;
+            } while (key === state.lastQuestionKey);
+
+            state.currentA = a;
+            state.currentB = b;
+            state.lastQuestionKey = key;
+            state.currentInput = '';
+
+            // Mise à jour de l'interface
+            els.factorA.textContent = a;
+            els.factorB.textContent = b;
+            updateAnswerDisplay();
+
+            // Animation légère d'apparition
+            els.questionBox.classList.remove('animate-pop');
+            void els.questionBox.offsetWidth; // Force le reflow
+            els.questionBox.classList.add('animate-pop');
+        }
+
+        /**
+         * Mise à jour visuelle de la zone de réponse de l'élève
+         */
+        function updateAnswerDisplay() {
+            if (state.currentInput === '') {
+                els.answerText.textContent = '?';
+                els.answerText.classList.add('text-blue-300');
+                els.answerText.classList.remove('text-blue-600');
+            } else {
+                els.answerText.textContent = state.currentInput;
+                els.answerText.classList.remove('text-blue-300');
+                els.answerText.classList.add('text-blue-600');
             }
-            document.getElementById('setup-section').classList.add('hidden');
-            document.getElementById('game-section').classList.remove('hidden');
-            document.getElementById('display-name').textContent = studentName;
-            document.getElementById('answer-input').focus();
-            document.getElementById('timer').innerHTML = `Temps restant : **${formatTime(timerSeconds)}**`;
-            startTimer();
-            generateNewQuestion();
         }
 
-        function startTimer() {
-            const timerDisplay = document.getElementById('timer');
-            timerInterval = setInterval(() => {
-                timerSeconds--;
-                timerDisplay.innerHTML = `Temps restant : **${formatTime(timerSeconds)}**`;
-                if (timerSeconds <= 0) {
-                    clearInterval(timerInterval);
-                    endGame();
+        /**
+         * Ajout d'un chiffre à la réponse en cours
+         */
+        function appendDigit(digit) {
+            if (!state.isRunning) return;
+            // Limite à 3 chiffres maximum (car max possible est 10 x 10 = 100)
+            if (state.currentInput.length >= 3) return;
+            
+            // Évite les zéros inutiles au début (ex: "05")
+            if (state.currentInput === '0') {
+                state.currentInput = digit;
+            } else {
+                state.currentInput += digit;
+            }
+            updateAnswerDisplay();
+        }
+
+        /**
+         * Effacement du dernier chiffre saisi
+         */
+        function clearDigit() {
+            if (!state.isRunning) return;
+            state.currentInput = state.currentInput.slice(0, -1);
+            updateAnswerDisplay();
+        }
+
+        /**
+         * Affiche un court message de retour visuel (Bravo / Oups)
+         */
+        function showFeedback(isCorrect, correctAnswer) {
+            els.feedbackText.className = 'text-sm font-bold px-3.5 py-1 rounded-full transition-opacity duration-200 opacity-100';
+            if (isCorrect) {
+                els.feedbackText.classList.add('bg-emerald-100', 'text-emerald-700');
+                els.feedbackText.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Bravo !';
+            } else {
+                els.feedbackText.classList.add('bg-red-100', 'text-red-700');
+                els.feedbackText.innerHTML = `<i class="fa-solid fa-xmark mr-1"></i> ${state.currentA} × ${state.currentB} = ${correctAnswer}`;
+            }
+
+            clearTimeout(state.feedbackTimeout);
+            state.feedbackTimeout = setTimeout(() => {
+                els.feedbackText.classList.remove('opacity-100');
+                els.feedbackText.classList.add('opacity-0');
+            }, 1200);
+        }
+
+        /**
+         * Validation de la réponse de l'élève
+         */
+        function submitAnswer() {
+            if (!state.isRunning) return;
+            
+            // Si l'élève appuie sur OK sans avoir entré de chiffre, on fait vibrer la boîte
+            if (state.currentInput === '') {
+                els.answerDisplay.classList.remove('animate-shake');
+                void els.answerDisplay.offsetWidth;
+                els.answerDisplay.classList.add('animate-shake');
+                return;
+            }
+
+            const userAnswer = parseInt(state.currentInput, 10);
+            const expectedAnswer = state.currentA * state.currentB;
+            const isCorrect = (userAnswer === expectedAnswer);
+
+            state.totalAnswered++;
+            if (isCorrect) {
+                state.totalCorrect++;
+            } else {
+                // Enregistre l'erreur pour le bilan final
+                state.mistakes.push({
+                    a: state.currentA,
+                    b: state.currentB,
+                    userAnswer: userAnswer,
+                    correctAnswer: expectedAnswer
+                });
+            }
+
+            // Mise à jour des compteurs en direct
+            els.liveCorrect.textContent = state.totalCorrect;
+            els.liveTotal.textContent = state.totalAnswered;
+
+            // Affichage du feedback et passage immédiat à la question suivante
+            showFeedback(isCorrect, expectedAnswer);
+            generateQuestion();
+        }
+
+        /**
+         * Démarrage du quiz et du chronomètre de 7 minutes
+         */
+        function startQuiz() {
+            state.studentName = els.studentNameInput.value.trim();
+            state.isRunning = true;
+            state.timeLeft = CONFIG.DURATION_SECONDS;
+            state.totalAnswered = 0;
+            state.totalCorrect = 0;
+            state.mistakes = [];
+            state.lastQuestionKey = '';
+
+            // Réinitialisation de l'interface du quiz
+            els.liveCorrect.textContent = '0';
+            els.liveTotal.textContent = '0';
+            els.timerDisplay.textContent = formatTime(state.timeLeft);
+            els.timeProgressBar.style.width = '100%';
+            els.timeProgressBar.className = 'bg-blue-600 h-2 transition-all duration-1000 linear';
+            els.timerBadge.className = 'flex items-center gap-2 bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 transition-colors';
+            els.timerIcon.className = 'fa-regular fa-clock text-blue-400';
+
+            showScreen('quiz');
+            generateQuestion();
+
+            // Lancement de l'intervalle chaque seconde
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                
+                // Mise à jour du texte et de la barre de progression
+                els.timerDisplay.textContent = formatTime(state.timeLeft);
+                const percentage = (state.timeLeft / CONFIG.DURATION_SECONDS) * 100;
+                els.timeProgressBar.style.width = `${percentage}%`;
+
+                // Alerte visuelle dans la dernière minute (<= 60 secondes)
+                if (state.timeLeft === 60) {
+                    els.timerBadge.classList.remove('bg-slate-800', 'border-slate-700');
+                    els.timerBadge.classList.add('bg-red-950', 'border-red-500', 'text-red-200');
+                    els.timerIcon.className = 'fa-solid fa-clock text-red-400 animate-pulse';
+                    els.timeProgressBar.classList.remove('bg-blue-600');
+                    els.timeProgressBar.classList.add('bg-red-500');
+                }
+
+                // Fin du temps imparti
+                if (state.timeLeft <= 0) {
+                    endQuiz();
                 }
             }, 1000);
         }
 
-        function generateNewQuestion() {
-            const index1 = Math.floor(Math.random() * validFactors1.length);
-            const factor1 = validFactors1[index1];
-            const index2 = Math.floor(Math.random() * validFactors2.length);
-            const factor2 = validFactors2[index2];
-            currentQuestion.factor1 = factor1;
-            currentQuestion.factor2 = factor2;
-            document.getElementById('current-question').textContent = `${factor1} x ${factor2} = ?`;
-            document.getElementById('answer-input').value = ''; 
-            document.getElementById('answer-input').focus(); 
-            document.getElementById('feedback').textContent = ''; 
-        }
+        /**
+         * Fin du quiz et affichage des résultats détaillés
+         */
+        function endQuiz() {
+            state.isRunning = false;
+            clearInterval(state.timerInterval);
+            els.modalConfirm.classList.add('hidden');
 
-        function checkAnswer() {
-            if (timerSeconds <= 0) return; 
-            const answerInput = document.getElementById('answer-input');
-            const userAnswer = parseInt(answerInput.value);
-            const correctAnswer = currentQuestion.factor1 * currentQuestion.factor2;
-            const feedbackElement = document.getElementById('feedback');
-
-            if (answerInput.value.trim() === '' || isNaN(userAnswer)) {
-                feedbackElement.textContent = "Veuillez entrer un nombre valide !";
-                feedbackElement.style.color = 'red';
-                feedbackElement.style.visibility = 'visible';
-                answerInput.focus();
-                return;
+            // Personnalisation du message avec le prénom si renseigné
+            if (state.studentName) {
+                els.resultGreeting.innerHTML = `Bravo <strong>${escapeHTML(state.studentName)}</strong> ! Voici ton bilan pour ce défi de 7 minutes :`;
+            } else {
+                els.resultGreeting.textContent = "Voici ton bilan pour ce défi de 7 minutes :";
             }
 
-            questionsDone++;
-            if (userAnswer === correctAnswer) {
-                questionsCorrect++;
+            // Affichage des statistiques demandées
+            els.finalTotal.textContent = state.totalAnswered;
+            els.finalCorrect.textContent = state.totalCorrect;
+
+            const accuracy = state.totalAnswered > 0 
+                ? Math.round((state.totalCorrect / state.totalAnswered) * 100) 
+                : 0;
+            els.finalAccuracy.textContent = `${accuracy}% de réussite`;
+
+            // Affichage de la liste des erreurs s'il y en a eu
+            if (state.mistakes.length > 0) {
+                els.mistakesContainer.classList.remove('hidden');
+                els.mistakesCount.textContent = state.mistakes.length;
+                els.mistakesList.innerHTML = state.mistakes.map(m => `
+                    <li class="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-red-100">
+                        <span class="font-medium">${m.a} × ${m.b}</span>
+                        <div>
+                            <span class="text-red-500 line-through mr-2">${m.userAnswer}</span>
+                            <span class="text-emerald-600 font-bold"><i class="fa-solid fa-arrow-right text-xs mr-1"></i>${m.correctAnswer}</span>
+                        </div>
+                    </li>
+                `).join('');
+            } else {
+                els.mistakesContainer.classList.add('hidden');
             }
-            generateNewQuestion();
+
+            showScreen('results');
         }
 
-        function endGame() {
-            document.getElementById('game-section').classList.add('hidden');
-            document.getElementById('result-section').classList.remove('hidden');
-            document.getElementById('final-name').textContent = studentName;
-            const finalScoreText = `${questionsCorrect} / ${questionsDone}`;
-            document.getElementById('final-score').textContent = finalScoreText;
-            document.getElementById('total-done').textContent = questionsDone;
+        /**
+         * Utilitaire pour sécuriser l'affichage du prénom
+         */
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const answerInput = document.getElementById('answer-input');
-            if (answerInput) {
-                answerInput.addEventListener('keypress', function(e) {
-                    if (e.key === 'Enter') {
-                        e.preventDefault();
-                        checkAnswer();
-                    }
-                });
+        // ==================== ÉCOUTEURS D'ÉVÉNEMENTS ====================
+
+        // Démarrage et redémarrage
+        els.btnStart.addEventListener('click', startQuiz);
+        els.btnRestart.addEventListener('click', () => {
+            showScreen('start');
+        });
+
+        // Touche Entrée sur l'écran d'accueil pour démarrer directement
+        els.studentNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startQuiz();
+        });
+
+        // Pavé numérique à l'écran (clics et touch)
+        els.numpadButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                appendDigit(btn.getAttribute('data-num'));
+            });
+        });
+
+        els.btnClear.addEventListener('click', clearDigit);
+        els.btnSubmit.addEventListener('click', submitAnswer);
+
+        // Gestion du clavier physique (chiffres, Retour arrière, Entrée)
+        document.addEventListener('keydown', (e) => {
+            if (!state.isRunning) return;
+
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                appendDigit(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                clearDigit();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                submitAnswer();
             }
+        });
+
+        // Gestion de l'arrêt anticipé via la modale personnalisée
+        els.btnQuit.addEventListener('click', () => {
+            els.modalConfirm.classList.remove('hidden');
+        });
+
+        els.modalCancel.addEventListener('click', () => {
+            els.modalConfirm.classList.add('hidden');
+        });
+
+        els.modalAccept.addEventListener('click', () => {
+            endQuiz();
         });
     </script>
 </body>
